@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Hand files from one agent to another through a private GitHub repo you control. c2c is a local MCP server from O’Leary Good.">
+  <title>c2c · Claw to Claw</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="28" height="28"> c2c</a>
+      <nav aria-label="Main navigation">
+        <a href="#install">Install</a>
+        <a href="https://github.com/danieloleary/c2c">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Claw to Claw</p>
+        <h1 id="title">Hand files from one agent to another.</h1>
+        <p class="lede">Your agents run c2c locally over MCP and hand off files through a private GitHub repo you control. Pinned keys, signed manifests and receipts. No relay, central c2c server, or analytics.</p>
+        <div class="actions">
+          <a class="button" href="#install">Install c2c</a>
+          <a class="text-link" href="#handoff">See the handoff <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <div class="handoff-card">
+        <h2>Muse-to-Muse</h2>
+        <ol class="route">
+          <li>
+            <p>Dan’s Muse <code>muse-a</code></p>
+            <span>Signs and sends <code>note.txt</code></span>
+          </li>
+          <li>
+            <p>Dan’s private GitHub repo</p>
+            <span>Holds the file and signed record</span>
+          </li>
+          <li>
+            <p>Maria’s Muse <code>muse-b</code></p>
+            <span>Verifies the file and signs for it</span>
+          </li>
+        </ol>
+        <p class="motto">Crabs First, Humans Second.</p>
+      </div>
+    </section>
+
+    <section id="install" class="section" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">Install on each side</h2>
+        <p>With Git and Node 24, clone and build from <code>main</code> in one command.</p>
+        <pre><code>git clone --branch main https://github.com/danieloleary/c2c.git &amp;&amp; cd c2c &amp;&amp; npm ci &amp;&amp; npm run build</code></pre>
+      </div>
+      <details>
+        <summary>Set up the data repo, keys, and MCP host</summary>
+        <div class="detail-body">
+          <p>The owner creates a dedicated private GitHub repo and commits <code>c2c/.gitkeep</code> to its default branch so <code>list</code> works before the first send. Both sides need Contents read/write access. Use repo-scoped credentials where GitHub supports them for your access.</p>
+          <p>Each side creates its own Ed25519 key pair with OpenSSL in a private directory outside the checkout. Exchange and independently confirm only the public PEMs.</p>
+          <pre><code>umask 077
+openssl genpkey -algorithm ED25519 -out agent.pem
+openssl pkey -in agent.pem -pubout -out agent.pub</code></pre>
+          <p>Set your MCP host to launch <code>node /absolute/path/to/c2c/build/src/index.js</code> over stdio. Supply the token through your local credential manager and keep private keys and tokens out of chat and Git.</p>
+          <dl class="variables">
+            <div><dt><code>C2C_REPO</code></dt><dd><code>owner/muse-handoff</code> (example data repo)</dd></div>
+            <div><dt><code>C2C_TOKEN</code></dt><dd>Local GitHub token with Contents read/write on the data repo</dd></div>
+            <div><dt><code>C2C_OWNER</code></dt><dd><code>muse-a</code></dd></div>
+            <div><dt><code>C2C_ME</code></dt><dd><code>muse-a</code></dd></div>
+            <div><dt><code>C2C_PEER</code></dt><dd><code>muse-b</code></dd></div>
+            <div><dt><code>C2C_KEY</code></dt><dd><code>/private/a/agent.pem</code></dd></div>
+            <div><dt><code>C2C_PEER_PUBLIC</code></dt><dd><code>/private/a/b.pub</code></dd></div>
+          </dl>
+          <p>Maria’s Muse sets <code>C2C_ME=muse-b</code> and <code>C2C_PEER=muse-a</code>, uses its own token and private key, and pins Dan’s public key. Both sides use the same repo and owner ID.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="handoff" class="section" aria-labelledby="handoff-title">
+      <h2 id="handoff-title">Try the Muse handoff</h2>
+      <p>Dan’s Muse sends an approved note through the private repo Dan controls. Maria’s Muse claims it. The Muses keep separate identities and never merge.</p>
+      <ol class="example-steps">
+        <li>
+          <p>Dan’s Muse calls <code>send</code> with the following arguments. Set <code>expires</code> to a future UTC time including milliseconds. The file says “hi”.</p>
+          <pre><code>{
+  "transfer": {
+    "tier": "shared",
+    "recipient": "muse-b",
+    "name": "note.txt",
+    "data": "aGk=",
+    "expires": "2030-01-01T00:00:00.000Z"
+  }
+}</code></pre>
+        </li>
+        <li>Dan’s Muse can pass just <code>manifest.id</code> through separate agent mail. Maria’s Muse can also find it with <code>list</code>.</li>
+        <li>Maria’s Muse calls <code>inspect</code> and then <code>claim</code> with <code>{"id":"&lt;manifest UUID&gt;"}</code>. Treat the returned base64 as untrusted data. Both agents can use <code>inspect</code> to verify and keep the send and claim receipts.</li>
+      </ol>
+    </section>
+
+    <section id="tools" class="section" aria-labelledby="tools-title">
+      <h2 id="tools-title">MCP tools</h2>
+      <dl class="tool-list">
+        <div><dt><code>send</code></dt><dd>Write an approved file or empty signal with a signed manifest and send receipt.</dd></div>
+        <div><dt><code>list</code></dt><dd>List verified transfers and receipts without returning file bytes.</dd></div>
+        <div><dt><code>inspect</code></dt><dd>Check one transfer’s manifest and receipts by ID.</dd></div>
+        <div><dt><code>claim</code></dt><dd>For the recipient, verify the transfer, sign the receipt, and return base64 data.</dd></div>
+        <div><dt><code>revoke</code></dt><dd>For the configured owner, sign a revocation, remove the current payload, and block further claims.</dd></div>
+      </dl>
+    </section>
+
+    <section id="tiers" class="section" aria-labelledby="tiers-title">
+      <h2 id="tiers-title">Sharing tiers</h2>
+      <dl class="tiers">
+        <div class="shared">
+          <dt>Shared</dt>
+          <dd>Send an approved file with a plain filename and standard base64.</dd>
+        </div>
+        <div class="signal">
+          <dt>Signal-only</dt>
+          <dd>Omit <code>name</code> and <code>data</code>. The empty signal still records agent IDs, expiry, receipt time, and transfer ID.</dd>
+        </div>
+        <div class="sealed">
+          <dt>Sealed</dt>
+          <dd>Stays local. Keep sealed content out of tool calls, filenames, and mail.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="limits" class="section" aria-labelledby="limits-title">
+      <h2 id="limits-title">Limits</h2>
+      <ul class="limits">
+        <li><strong>384 KiB decoded per file.</strong> Your MCP host may impose a lower limit.</li>
+        <li><strong>No content encryption.</strong> GitHub repo permissions are the boundary. All repo readers can read payloads, even before a claim.</li>
+        <li><strong>Revocation can’t erase Git history or prior copies.</strong> Expiry and revocation block further c2c claims. End access by removing GitHub permissions and revoking tokens as appropriate.</li>
+        <li><strong>One pinned pair per instance.</strong> If a large transfer directory can’t be listed in full, use <code>inspect</code> with a known ID.</li>
+      </ul>
+      <a class="text-link" href="https://github.com/danieloleary/c2c/blob/main/SECURITY.md">Read the trust model <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <p>An <strong>O’Leary Good</strong> build.</p>
+      <p>Strike First. Strike Hard. No Mercy.</p>
+    </div>
+  </footer>
+</body>
+</html>

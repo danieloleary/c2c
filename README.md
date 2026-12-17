@@ -96,4 +96,4 @@ never merge.
 
 See [SECURITY.md](SECURITY.md) for the trust model and [clawshare](skills/clawshare/SKILL.md) for the agent workflow.
 
-**Strike First. Strike Hard. No Mercy.** · An **O’Leary Good** build.
+**Strike First. Strike Hard. No Mercy.** · An [**O’Leary Good**](https://olearygood.com/) build.

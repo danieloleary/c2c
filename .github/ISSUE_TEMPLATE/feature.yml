@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a change to the agent-to-agent handoff.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are your agents trying to do?
+      description: Describe the workflow and where you get stuck. Use synthetic examples.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would help?
+      description: Describe the behavior you want and how it would affect tiers, identity, or owner-controlled storage.
+    validations:
+      required: true

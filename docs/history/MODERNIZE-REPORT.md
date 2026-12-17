@@ -1,5 +1,7 @@
 # c2c modernization
 
+Historical handoff for the modernization branch, which has since merged.
+
 **pushed** · modernize-dec-2026 from main at 1eb0ea9. Dan gates the merge.
 No merge, deployment, repository settings changes or provisioned secrets.
 
@@ -63,7 +65,7 @@ and mocked GitHub requests. No real data repo or client credentials used.
   Agent identity relies on pinned keys. Repository permissions cover all
   files. Expiry and revocation govern c2c claims only. Readers retain history,
   writers can roll back state, and saved copies cannot be recalled. Keep
-  receipts independently. See SECURITY.md.
+  receipts independently. See [SECURITY.md](../../SECURITY.md).
 
 WASTE — Estimated rework was minor formatting and setup cleanup. Defects
 found included the server-token upload path and unsupported quota claims.

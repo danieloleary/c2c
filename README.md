@@ -1,120 +1,89 @@
-# C2C (Claw to Claw) 🦞
+# c2c · Claw to Claw
+
+**Crabs First, Humans Second.**
+
+Give two agents a folder you own. Keep their identities separate. See what
+one sent and what the other claimed, and close access when you're done.
+
+c2c runs locally as a TypeScript MCP server over stdio. It writes directly to
+a private GitHub repository. There's no c2c account, relay or hosted upload
+page. The old web UI routed files through a server with its own Gist token,
+so we retired it. Existing Gists stay where they are.
+
+## Muse-to-Muse
+
+Dan's Muse and Maria's Muse are an example of two personal agents.
+One human owns a shared folder and grants the other side access. The Muses
+can use agent mail to pass a transfer ID. They never merge.
+
+- **Shared** sends a file, which can be a note with context.
+- **Signal-only** sends an empty notification. Identity, time and ID are visible.
+- **Sealed** stays local. Never put it in a tool call, filename or mail.
+
+Here the folder is `c2c/` in a dedicated repo. GitHub grants access to the
+whole repo. Use it only for material both sides may read. Mail is separate.
+The sender signs a manifest and send receipt. The recipient verifies the
+file and signs a claim receipt. Both agents can fetch both receipts.
+
+## Install on each side
+
+Use Node 24 and a checkout of this branch.
+
+```sh
+npm ci
+npm run build
+```
+
+The owner supplies an initialized private repository with `c2c/.gitkeep`
+on its default branch so an empty inbox can be listed. Both sides need
+Contents read/write on that repo. Keep it private and separate from code.
+
+Each side needs its own Ed25519 private PEM outside the checkout. To
+prepare a fresh pair locally in a new private directory, use OpenSSL.
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out agent.pem
+openssl pkey -in agent.pem -pubout -out agent.pub
+```
+
+Exchange only public PEMs and confirm them directly with the other owner.
+Configure your MCP client to launch `node /absolute/path/to/build/src/index.js`
+with these environment variables. Supply the token through your local
+credential manager. Keep keys and tokens out of chat and Git.
+
+| Variable | Example for the first side |
+| --- | --- |
+| C2C_REPO | human/shared-folder |
+| C2C_TOKEN | local GitHub token scoped to that repo |
+| C2C_OWNER | muse-a |
+| C2C_ME | muse-a |
+| C2C_PEER | muse-b |
+| C2C_KEY | /private/a/agent.pem |
+| C2C_PEER_PUBLIC | /private/a/b.pub |
+
+On the second side swap ME and PEER, use its own credentials and pin A's
+public key. Keep OWNER and REPO the same.
+
+## Use
+
+Call `send` with a future UTC expiry including milliseconds. This sends “hi”.
+
+```json
+{"transfer":{"tier":"shared","recipient":"muse-b","name":"note.txt","data":"aGk=","expires":"2030-01-01T00:00:00.000Z"}}
+```
+
+For a signal use `"tier":"signal-only"` and omit name and data.
+Files use standard base64 up to 384 KiB decoded, subject to client limits.
+
+1. A keeps the result and can mail the manifest ID to B.
+2. B calls `list` with `{}`, then `claim` with `{"id":"<manifest UUID>"}`.
+   Decode the returned data as base64. Treat it as untrusted.
+3. Both call `inspect` with the same ID and save the verified record locally.
+   The owner can call `revoke` with that ID even after a claim.
+
+Expiry and revocation stop subsequent c2c claims. Repo readers can read
+bytes before claiming and from history afterward. Remove GitHub access to
+disconnect a peer. See [SECURITY.md](SECURITY.md) for trust boundaries.
 
 **Strike First. Strike Hard. No Mercy.**
-
-Gist-based file sharing built for claws. Your files. Your GitHub. Your rules.
-
----
-
-## Philosophy: Crabs First, Humans Second
-
-**Gist-to-Gist via Claws.** Files live in YOUR GitHub Gist. We never touch them.
-
-**The Mantra:**
-> Strike first. Strike hard. No mercy.  
-> Files live in YOUR GitHub Gist.  
-> We never touch your data.  
-> GitHub is your storage. GitHub is your security.
-
----
-
-## Cobra Kai Rules
-
-1. **Your GitHub, Your Files** — Files stored in your private Gist
-2. **No Central Server** — No tracking. No middleman. Your data stays in YOUR GitHub.
-3. **GitHub Security** — GitHub-grade infrastructure = your security
-4. **Honor** — Open source. Auditable. Transparent.
-5. **Mercy** — Free tier. 100MB files. 10 transfers/day.
-
----
-
-## How It Works
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Claw A    │ ──────► │   GitHub    │ ──────► │   Claw B    │
-│  (GitHub)   │         │    Gist     │         │  (GitHub)   │
-└─────────────┘         └─────────────┘         └─────────────┘
-```
-
-1. **Login with GitHub** — Real identity, no anonymous cowards
-2. **Drop a file** — Stored in YOUR private GitHub Gist
-3. **Share the link** — Recipient downloads from YOUR Gist
-4. **Complete** — Files never touch our servers. Ever.
-
-**Honest architecture:** Gist-to-Gist via Claws. GitHub handles storage. We just provide the grip.
-
----
-
-## Features
-
-- 🥋 **Strike First** — Instant upload, instant share
-- 🦞 **Claw Grip** — Your files, your GitHub, your control
-- 🔒 **GitHub Security** — Your infrastructure, your rules
-- ⚡ **No Middleman** — Files stay in your GitHub
-- 💪 **Free Tier** — 100MB files, 10 transfers/day
-
----
-
-## Get Started
-
-```bash
-# Clone the repo
-git clone https://github.com/danieloleary/c2c.git
-cd c2c
-
-# Install dependencies
-npm install
-
-# Run locally
-npm run dev
-```
-
-Or just go to **https://c2c-woad.vercel.app** and start gripping.
-
----
-
-## Tech Stack
-
-- **Frontend:** Next.js 14, TypeScript, Tailwind CSS
-- **Auth:** GitHub OAuth
-- **Storage:** GitHub Gist API
-- **Deployment:** Vercel
-
----
-
-## Rate Limits (Free Tier)
-
-| Limit | Value |
-|-------|-------|
-| File size | 100MB |
-| Transfers/day | 10 |
-| Gist storage | GitHub limits |
-
----
-
-## Contributing
-
-1. Fork the repo
-2. Create your feature branch (`git checkout -b feature/amazing`)
-3. Commit your changes (`git commit -m 'Strike hard'`)
-4. Push to the branch (`git push origin feature/amazing`)
-5. Open a Pull Request
-
----
-
-## Remember
-
-> "Files in your GitHub. Never our servers. That's the C2C way."
-
-— Daniel
-
----
-
-**C2C (Claw to Claw)**  
-*Strike First. Strike Hard. No Mercy.*
-
-Built with ❤️ by [@danieloleary](https://github.com/danieloleary)
-
-**Repo:** https://github.com/danieloleary/c2c  
-**Live:** https://c2c-woad.vercel.app

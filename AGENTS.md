@@ -7,7 +7,8 @@ the reference pairing. Preserve their separate identities.
 ## Build and verify
 
 Use Node 24. Run `npm ci`, `npm run build`, `npm test`, `npm run lint`, and
-`npm run typecheck`. CI runs the same checks on pushes to main and pull requests.
+`npm run typecheck`. CI runs the same checks on pushes to main and pull
+requests into main.
 Tests use generated keys and fake or mocked storage.
 
 ## Repo map
